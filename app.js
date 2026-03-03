@@ -4,26 +4,32 @@ const express = require("express");
 const app = express();
 // package dotenv
 const dotenv = require("dotenv");
-// package cors
-const cors = require("cors");
-
-// package categories
-const GenreRouter = require("./routes/genres");
-// package film
-const MoviesRouter = require("./routes/movies");
-// package categori
-const CategoriesRouter = require("./routes/categories");
-// package user
-const UsersRouter = require("./routes/users");
-
-// package morgan
-const morgan = require("morgan");
 
 // configurasi
 dotenv.config();
 
+// package cors
+const cors = require("cors");
+// package morgan
+const morgan = require("morgan");
+// package cookie-parser
+const cookieParse = require("cookie-parser");
+
+// import router
+const GenreRouter = require("./routes/genres");
+const MoviesRouter = require("./routes/movies");
+const CategoriesRouter = require("./routes/categories");
+const AuthRouter = require("./routes/AuthRouter");
+
+// Handling
+const { errorHandler, notFound } = require("./middleware/ErrorMiddleware");
+
 // Middleware
+app.use(morgan("dev")); // morgan => mengecek endpoint yang berhasil berjalan
+app.use(cors()); // Cors
+app.use(cookieParse());
 app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
 
 app.use((req, res, next) => {
   console.log("Hello ini dari Middleware");
@@ -35,14 +41,15 @@ app.use((req, res, next) => {
   next(); // menampilkan tanggal
 });
 
-app.use(morgan("dev")); // morgan => mengecek endpoint yang berhasil berjalan
-app.use(cors()); // Cors
-
 // Routing
 app.use("/api/v1/genres", GenreRouter);
 app.use("/api/v1/movies", MoviesRouter);
 app.use("/api/v1/categories", CategoriesRouter);
-app.use("/api/v1/users", UsersRouter);
+app.use("/api/v1/auth", AuthRouter);
+
+// Handling Middleware
+app.use(notFound);
+app.use(errorHandler);
 
 // server
 const port = process.env.PORT; // port

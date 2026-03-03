@@ -1,5 +1,8 @@
 "use strict";
+
 const { Model } = require("sequelize");
+const bcrypt = require("bcrypt");
+
 module.exports = (sequelize, DataTypes) => {
   class User extends Model {
     /**
@@ -13,6 +16,11 @@ module.exports = (sequelize, DataTypes) => {
   }
   User.init(
     {
+      id: {
+        type: DataTypes.UUID,
+        defaultValue: DataTypes.UUIDV4,
+        primaryKey: true,
+      },
       username: {
         type: DataTypes.STRING,
         allowNull: false,
@@ -37,14 +45,46 @@ module.exports = (sequelize, DataTypes) => {
           notNull: {
             msg: "Email is required",
           },
+          isEmail: true,
         },
       },
-      password: DataTypes.STRING,
+      password: {
+        type: DataTypes.STRING,
+        allowNull: false,
+        validate: {
+          len: [8],
+        },
+      },
+      role_id: {
+        type: DataTypes.UUID,
+      },
     },
     {
+      hooks: {
+        beforeCreate: async (user) => {
+          if (user.password) {
+            const salt = await bcrypt.genSaltSync(10);
+            user.password = bcrypt.hashSync(user.password, salt);
+          }
+          if (!user.role_id) {
+            const roleUser = await sequelize.models.Role.findOne({
+              where: {
+                name: "User", // Jika saat registrasi input role_id kosong (null/undefined), maka kode di dalam kurung kurawal akan dijalankan.
+              },
+            });
+            user.role_id = roleUser.id;
+          }
+        },
+      },
       sequelize,
       modelName: "User",
     },
   );
+
+  // fungsi jwt
+  User.prototype.CorrectPassword = async (reqPassword, passwordDB) => {
+    return await bcrypt.compareSync(reqPassword, passwordDB);
+  };
+
   return User;
 };

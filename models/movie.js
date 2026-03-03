@@ -18,7 +18,7 @@ module.exports = (sequelize, DataTypes) => {
         allowNull: false,
         validate: {
           notNull: {
-            msg: "Title is required",
+            msg: "Judul Film wajib diisi",
           },
         },
       },
@@ -27,11 +27,11 @@ module.exports = (sequelize, DataTypes) => {
         allowNull: false,
         unique: {
           args: true,
-          msg: "Slug already exists",
+          msg: "Nama Slug sudah digunakan",
         },
         validate: {
           notNull: {
-            msg: "Slug is required",
+            msg: "Nama Slug wajib diisi",
           },
         },
       },

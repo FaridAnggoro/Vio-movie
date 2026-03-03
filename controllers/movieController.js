@@ -1,6 +1,8 @@
 // panggil model
-const { where } = require("sequelize");
 const { Movie } = require("../models");
+
+// panggil handling
+const AsyncHandle = require("../middleware/AsyncHandle");
 
 exports.AllMovies = async (req, res) => {
   try {
@@ -41,67 +43,52 @@ exports.DetailMovies = async (req, res) => {
   }
 };
 
-exports.StoreMovies = async (req, res) => {
-  try {
-    let {
-      title,
-      slug,
-      synopsis,
-      release_date,
-      duration,
-      rating_average,
-      poster_path,
-      trailer_url,
-    } = req.body;
+exports.StoreMovies = AsyncHandle(async (req, res) => {
+  let {
+    title,
+    slug,
+    synopsis,
+    release_date,
+    duration,
+    rating_average,
+    poster_path,
+    trailer_url,
+  } = req.body;
 
-    // insert data
-    const newMovie = await Movie.create({
-      title,
-      slug,
-      synopsis,
-      release_date,
-      duration,
-      rating_average,
-      poster_path,
-      trailer_url,
-    });
-    res.status(201).json({
-      status: "Success",
-      data: newMovie,
-    });
-  } catch (error) {
-    res.status(400).json({
-      status: "Failed",
-      error: error.errors,
-    });
-  }
-};
+  // insert data
+  const newMovie = await Movie.create({
+    title,
+    slug,
+    synopsis,
+    release_date,
+    duration,
+    rating_average,
+    poster_path,
+    trailer_url,
+  });
+  res.status(201).json({
+    status: "Success",
+    data: newMovie,
+  });
+});
 
-exports.UpdateMovies = async (req, res) => {
-  try {
-    const id = req.params.id;
-    await Movie.update(req.body, {
-      where: { id: id },
-    });
-    const newMovie = await Movie.findByPk(id);
-    if (!newMovie) {
-      return res.status(404).json({
-        status: "Failed",
-        data: "Data Tidak Ditemukan",
-      });
-    }
-    return res.status(200).json({
-      status: "Success",
-      data: newMovie,
-    });
-  } catch (error) {
-    console.log(error);
-    return res.status(500).json({
-      status: "Failed",
-      error: "Server Down",
-    });
+exports.UpdateMovies = AsyncHandle(async (req, res) => {
+  const id = req.params.id;
+  await Movie.update(req.body, {
+    where: { id: id },
+  });
+  const newMovie = await Movie.findByPk(id);
+  if (!newMovie) {
+    res.status(404);
+    throw new Error(
+      `Ooops!!! ID dengan nomor ${id} tidak ada didalam daftar film`,
+    );
   }
-};
+  return res.status(200).json({
+    status: "Success",
+    data: newMovie,
+  });
+});
 
 exports.DestroyMovies = async (req, res) => {
   const id = req.params.id;
