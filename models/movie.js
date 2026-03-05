@@ -13,12 +13,17 @@ module.exports = (sequelize, DataTypes) => {
   }
   Movie.init(
     {
+      id: {
+        type: DataTypes.UUID,
+        defaultValue: DataTypes.UUIDV4,
+        primaryKey: true,
+      },
       title: {
         type: DataTypes.STRING,
         allowNull: false,
         validate: {
           notNull: {
-            msg: "Judul Film wajib diisi",
+            msg: "Inputan Judul Film wajib diisi",
           },
         },
       },
@@ -31,16 +36,91 @@ module.exports = (sequelize, DataTypes) => {
         },
         validate: {
           notNull: {
-            msg: "Nama Slug wajib diisi",
+            msg: "Inputan Nama Slug wajib diisi",
           },
         },
       },
-      synopsis: DataTypes.TEXT,
-      release_date: DataTypes.DATE,
-      duration: DataTypes.INTEGER,
-      rating_average: DataTypes.DECIMAL,
-      poster_path: DataTypes.STRING,
-      trailer_url: DataTypes.STRING,
+      synopsis: {
+        type: DataTypes.TEXT,
+        allowNull: false,
+        validate: {
+          notNull: {
+            msg: "Inputan Sinopsis wajib diisi",
+          },
+        },
+      },
+      categoryId: {
+        type: DataTypes.INTEGER,
+        allowNull: false,
+        validate: {
+          notNull: {
+            msg: "Inputan Kategori Film wajib diisi",
+          },
+          isExist(value) {
+            return sequelize.models.Category.findByPk(value).then((el) => {
+              if (!el) {
+                throw new Error("Kategori Film tidak ditemukan");
+              }
+            });
+          },
+        },
+      },
+      genreId: {
+        type: DataTypes.INTEGER,
+        allowNull: false,
+        validate: {
+          notNull: {
+            msg: "Inputan Genre Film wajib diisi",
+          },
+          isExist(value) {
+            return sequelize.models.Genre.findByPk(value).then((el) => {
+              if (!el) {
+                throw new Error("Genre Film tidak ditemukan");
+              }
+            });
+          },
+        },
+      },
+      release_date: {
+        type: DataTypes.DATE,
+        allowNull: false,
+        validate: {
+          notNull: {
+            msg: "Inputan Tanggal Rilis Film wajib diisi",
+          },
+        },
+      },
+      duration: {
+        type: DataTypes.INTEGER,
+        allowNull: false,
+        validate: {
+          notNull: {
+            msg: "Inputan Durasi Film wajib diisi",
+          },
+        },
+      },
+      rating_average: {
+        type: DataTypes.DECIMAL,
+        defaultValue: 0,
+      },
+      poster_path: {
+        type: DataTypes.STRING,
+        allowNull: false,
+        validate: {
+          notNull: {
+            msg: "Inputan Poster Film wajib diisi",
+          },
+        },
+      },
+      trailer_url: {
+        type: DataTypes.STRING,
+        allowNull: false,
+        validate: {
+          notNull: {
+            msg: "Inputan Trailer Film wajib diisi",
+          },
+        },
+      },
     },
     {
       hooks: {

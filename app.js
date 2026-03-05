@@ -15,6 +15,8 @@ const morgan = require("morgan");
 // package cookie-parser
 const cookieParse = require("cookie-parser");
 
+const path = require("path");
+
 // import router
 const GenreRouter = require("./routes/genres");
 const MoviesRouter = require("./routes/movies");
@@ -30,6 +32,10 @@ app.use(cors()); // Cors
 app.use(cookieParse());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+app.use(
+  "/public/uploads",
+  express.static(path.join(__dirname + "/public/uploads")),
+);
 
 app.use((req, res, next) => {
   console.log("Hello ini dari Middleware");

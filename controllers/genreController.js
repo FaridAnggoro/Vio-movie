@@ -1,109 +1,87 @@
-// import kategori
-const { where } = require("sequelize");
+// import genre
 const { Genre } = require("../models");
+// panggil handling
+const AsyncHandle = require("../middleware/AsyncHandle");
 
-exports.AllGenre = async (req, res) => {
+exports.AllGenre = AsyncHandle(async (req, res) => {
   // Read Data
-  try {
-    const genre = await Genre.findAll();
-    return res.status(200).json({
-      status: "Success",
-      data: genre,
-    });
-  } catch (error) {
-    return res.status(500).json({
-      status: "Fail",
-      error: "Server Down",
-    });
+  const genre = await Genre.findAll();
+  return res.status(200).json({
+    status: "Success",
+    data: genre,
+  });
+});
+
+exports.DetailGenres = AsyncHandle(async (req, res) => {
+  const id = req.params.id;
+  const genres = await Genre.findByPk(id);
+
+  if (!genres) {
+    res.status(404);
+    throw new Error("Id Genre Film tidak ditemukan");
   }
-};
 
-exports.DetailGenres = async (req, res) => {
-  try {
-    const id = req.params.id;
-    const genres = await Genre.findByPk(id);
+  return res.status(200).json({
+    status: "Success",
+    data: genres,
+  });
+});
 
-    if (!genres) {
-      return res.status(404).json({
-        status: "Failed",
-        error: "Data Tidak Ditemukan",
-      });
-    }
+exports.StoreGenre = AsyncHandle(async (req, res) => {
+  let { name, slug } = req.body;
+  // insert data
+  const newGenre = await Genre.create({
+    name,
+    slug,
+  });
+  res.status(201).json({
+    status: "Success",
+    data: newGenre,
+  });
+});
 
-    return res.status(200).json({
-      status: "Success",
-      data: genres,
-    });
-  } catch (error) {
-    return res.status(500).json({
-      status: "Failed",
-      error: "Server Down",
-    });
+exports.UpdateGenres = AsyncHandle(async (req, res) => {
+  const id = req.params.id;
+  // await Genre.update(req.body, {
+  //   where: { id: id },
+  // });
+  let { name, slug } = req.body;
+  const genreData = await Genre.findByPk(id);
+  if (!genreData) {
+    res.status(404);
+    throw new Error(
+      `Ooops!!! Genre Film dengan ID ${id} tidak ada didalam daftar`,
+    );
   }
-};
+  genreData.name = name || genreData.name;
+  genreData.slug = slug || genreData.slug;
 
-exports.StoreGenre = async (req, res) => {
-  try {
-    let { name, slug } = req.body;
-    // insert data
-    const newGenre = await Genre.create({
-      name,
-      slug,
-    });
-    res.status(201).json({
-      status: "Success",
-      data: newGenre,
-    });
-  } catch (error) {
-    res.status(400).json({
-      status: "Failed",
-      error: error.errors,
-    });
-  }
-};
+  genreData.save();
 
-exports.UpdateGenres = async (req, res) => {
-  try {
-    const id = req.params.id;
-    await Genre.update(req.body, {
-      where: { id: id },
-    });
-    const newGenre = await Genre.findByPk(id);
-    if (!newGenre) {
-      return res.status(404).json({
-        status: "Failed",
-        data: "Data Tidak Ditemukan",
-      });
-    }
-    return res.status(200).json({
-      status: "Success",
-      data: newGenre,
-    });
-  } catch (error) {
-    console.log(error);
-    return res.status(500).json({
-      status: "Failed",
-      error: "Server Down",
-    });
-  }
-};
+  return res.status(200).json({
+    message: "Genre Film Berhasil Diupdate",
+    data: genreData,
+  });
+});
 
-exports.DestroyGenres = async (req, res) => {
+exports.DestroyGenres = AsyncHandle(async (req, res) => {
   const id = req.params.id;
   const genre = await Genre.findByPk(id);
 
-  if (!genre) {
-    return res.status(404).json({
-      status: "Failed",
-      data: "Data Tidak Ditemukan",
+  if (genre) {
+    genre.destroy();
+
+    return res.status(200).json({
+      message: `Genre film dengan ID = ${id} berhasil Dihapus`,
     });
+  } else {
+    res.status(404);
+    throw new Error(
+      `Ooops!!! Genre Film dengan ID = ${id} tidak ada didalam daftar film`,
+    );
   }
 
-  await Genre.destroy({
-    where: { id: id },
-  });
-  return res.status(200).json({
-    status: "Success",
-    message: `Data genre ${name} berhasil Dihapus`,
-  });
-};
+  // await Genre.destroy({
+  //   where: { id: id },
+  // });
+});

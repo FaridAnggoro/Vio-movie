@@ -1,39 +1,40 @@
 "use strict";
+const { v4 } = require("uuid");
 
 /** @type {import('sequelize-cli').Migration} */
 module.exports = {
   async up(queryInterface, Sequelize) {
     return queryInterface.bulkInsert("genres", [
       {
-        id: 1,
+        id: v4(),
         name: "Action",
         slug: "action",
         createdAt: new Date(),
         updatedAt: new Date(),
       },
       {
-        id: 2,
+        id: v4(),
         name: "Comedy",
         slug: "comedy",
         createdAt: new Date(),
         updatedAt: new Date(),
       },
       {
-        id: 3,
+        id: v4(),
         name: "Drama",
         slug: "drama",
         createdAt: new Date(),
         updatedAt: new Date(),
       },
       {
-        id: 4,
+        id: v4(),
         name: "Horror",
         slug: "horror",
         createdAt: new Date(),
         updatedAt: new Date(),
       },
       {
-        id: 5,
+        id: v4(),
         name: "Romance",
         slug: "romance",
         createdAt: new Date(),

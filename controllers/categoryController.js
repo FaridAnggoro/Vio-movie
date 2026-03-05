@@ -1,108 +1,90 @@
 // panggil model
 const { Category } = require("../models");
+// panggil handling
+const AsyncHandle = require("../middleware/AsyncHandle");
 
-exports.AllCategories = async (req, res) => {
-  try {
-    const categories = await Category.findAll();
-    return res.status(200).json({
-      status: "Success",
-      data: categories,
-    });
-  } catch (error) {
-    return res.status(500).json({
-      status: "Failed",
-      error: "Server Down",
-    });
+exports.AllCategories = AsyncHandle(async (req, res) => {
+  const categories = await Category.findAll();
+  return res.status(200).json({
+    status: "Success",
+    data: categories,
+  });
+});
+
+exports.DetailCategories = AsyncHandle(async (req, res) => {
+  const id = req.params.id;
+  const categories = await Category.findByPk(id);
+
+  if (!categories) {
+    res.status(404);
+    throw new Error(`Kategori Film dengan ID ${id} tidak ditemukan`);
   }
-};
 
-exports.DetailCategories = async (req, res) => {
-  try {
-    const id = req.params.id;
-    const categories = await Category.findByPk(id);
+  return res.status(200).json({
+    status: "Success",
+    data: categories,
+  });
+});
 
-    if (!categories) {
-      return res.status(404).json({
-        status: "Failed",
-        error: "Data Tidak Ditemukan",
-      });
-    }
+exports.StoreCategories = AsyncHandle(async (req, res) => {
+  let { name, slug } = req.body;
 
-    return res.status(200).json({
-      status: "Success",
-      data: categories,
-    });
-  } catch (error) {
-    return res.status(500).json({
-      status: "Failed",
-      error: "Server Down",
-    });
+  // insert data
+  const newCategory = await Category.create({
+    name,
+    slug,
+  });
+  res.status(201).json({
+    status: "Success",
+    data: newCategory,
+  });
+});
+
+exports.UpdateCategories = AsyncHandle(async (req, res) => {
+  const id = req.params.id;
+
+  // await Category.update(req.body, {
+  //   where: { id: id },
+  // });
+
+  let { name, slug } = req.body;
+  const categoryData = await Category.findByPk(id);
+  if (!categoryData) {
+    res.status(404);
+    throw new Error(
+      `Ooops!!! Kategori Film dengan ID ${id} tidak ada didalam daftar`,
+    );
   }
-};
 
-exports.StoreCategories = async (req, res) => {
-  try {
-    let { name, slug } = req.body;
+  categoryData.name = name || categoryData.name;
+  categoryData.slug = slug || categoryData.slug;
 
-    // insert data
-    const newCategory = await Movie.create({
-      name,
-      slug,
-    });
-    res.status(201).json({
-      status: "Success",
-      data: newCategory,
-    });
-  } catch (error) {
-    res.status(400).json({
-      status: "Failed",
-      error: error.errors,
-    });
-  }
-};
+  categoryData.save();
 
-exports.UpdateCategories = async (req, res) => {
-  try {
-    const id = req.params.id;
-    await Category.update(req.body, {
-      where: { id: id },
-    });
-    const newCategory = await Category.findByPk(id);
-    if (!newCategory) {
-      return res.status(404).json({
-        status: "Failed",
-        data: "Data Tidak Ditemukan",
-      });
-    }
-    return res.status(200).json({
-      status: "Success",
-      data: newCategory,
-    });
-  } catch (error) {
-    console.log(error);
-    return res.status(500).json({
-      status: "Failed",
-      error: "Server Down",
-    });
-  }
-};
+  return res.status(200).json({
+    message: "Kategori Film Berhasil Diupdate",
+    data: categoryData,
+  });
+});
 
-exports.DestroyCategories = async (req, res) => {
+exports.DestroyCategories = AsyncHandle(async (req, res) => {
   const id = req.params.id;
   const category = await Category.findByPk(id);
 
-  if (!category) {
-    return res.status(404).json({
-      status: "Failed",
-      data: "Data Tidak Ditemukan",
+  if (category) {
+    category.destroy();
+
+    return res.status(200).json({
+      message: `Kategori film dengan ID ${id} berhasil Dihapus`,
     });
+  } else {
+    res.status(404);
+    throw new Error(
+      `Ooops!!! Kategori Film dengan ID ${id} tidak ada didalam daftar film`,
+    );
   }
 
-  await Category.destroy({
-    where: { id: id },
-  });
-  return res.status(200).json({
-    status: "Success",
-    message: `Data kategori ${name} berhasil Dihapus`,
-  });
-};
+  // await Category.destroy({
+  //   where: { id: id },
+  // });
+});

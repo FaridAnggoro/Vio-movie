@@ -1,111 +1,204 @@
 // panggil model
 const { Movie } = require("../models");
-
 // panggil handling
 const AsyncHandle = require("../middleware/AsyncHandle");
+// panggil file system
+const fs = require("fs");
+// panggil op
+const { Op } = require("sequelize");
 
-exports.AllMovies = async (req, res) => {
-  try {
-    const movies = await Movie.findAll();
-    return res.status(200).json({
-      status: "Success",
-      data: movies,
+exports.AllMovies = AsyncHandle(async (req, res) => {
+  // search
+  const { search, limit, page } = req.query;
+  let movieData = "";
+
+  if (search || limit || page) {
+    const pageData = page * 1 || 1;
+    const limitData = limit * 1 || 10;
+    const offsetData = (pageData - 1) * limitData;
+    const searchData = search || "";
+
+    const movies = await Movie.findAndCountAll({
+      limit: limitData,
+      offset: offsetData,
+      where: {
+        title: {
+          [Op.like]: `%${searchData}%`,
+        },
+      },
     });
-  } catch (error) {
-    return res.status(500).json({
-      status: "Failed",
-      error: "Server Down",
-    });
+    movieData = movies;
+  } else {
+    const movies = await Movie.findAndCountAll();
+    movieData = movies;
   }
-};
+  return res.status(200).json({
+    data: movieData,
+  });
+});
 
-exports.DetailMovies = async (req, res) => {
-  try {
-    const id = req.params.id;
-    const movies = await Movie.findByPk(id);
+exports.DetailMovies = AsyncHandle(async (req, res) => {
+  const id = req.params.id;
+  const movies = await Movie.findByPk(id);
 
-    if (!movies) {
-      return res.status(404).json({
-        status: "Failed",
-        error: "Data Tidak Ditemukan",
-      });
-    }
-
-    return res.status(200).json({
-      status: "Success",
-      data: movies,
-    });
-  } catch (error) {
-    return res.status(500).json({
-      status: "Failed",
-      error: "Server Down",
-    });
+  if (!movies) {
+    res.status(404);
+    throw new Error("Id Film tidak ditemukan");
   }
-};
+
+  return res.status(200).json({
+    status: "Success",
+    data: movies,
+  });
+});
 
 exports.StoreMovies = AsyncHandle(async (req, res) => {
   let {
     title,
     slug,
     synopsis,
+    categoryId,
+    genreId,
     release_date,
     duration,
     rating_average,
-    poster_path,
     trailer_url,
   } = req.body;
+
+  const file = req.file;
+  if (!file) {
+    res.status(400);
+    throw new Error("Poster Film wajib diisi");
+  }
+
+  const fileName = file.filename;
+  const pathFile = `${req.protocol}://${req.get("host")}/public/uploads/${fileName}`;
 
   // insert data
   const newMovie = await Movie.create({
     title,
     slug,
     synopsis,
+    categoryId,
+    genreId,
     release_date,
     duration,
     rating_average,
-    poster_path,
+    poster_path: pathFile,
     trailer_url,
   });
-  res.status(201).json({
+  return res.status(201).json({
     status: "Success",
     data: newMovie,
   });
 });
 
 exports.UpdateMovies = AsyncHandle(async (req, res) => {
+  // request params & request body
   const id = req.params.id;
-  await Movie.update(req.body, {
-    where: { id: id },
-  });
-  const newMovie = await Movie.findByPk(id);
-  if (!newMovie) {
+  let {
+    title,
+    slug,
+    synopsis,
+    categoryId,
+    genreId,
+    release_date,
+    duration,
+    rating_average,
+    trailer_url,
+  } = req.body;
+
+  // await Movie.update(req.body, {
+  //   where: { id: id },
+  // });
+
+  // ambil data film
+  const movieData = await Movie.findByPk(id);
+
+  // kondisi jika data film tidak ada
+  if (!movieData) {
     res.status(404);
     throw new Error(
-      `Ooops!!! ID dengan nomor ${id} tidak ada didalam daftar film`,
+      `Ooops!!! ID Film dengan nomor ${id} tidak ada didalam daftar film`,
     );
   }
+
+  // req file
+  const file = req.file;
+  // kondisi jika file gambar di update
+  if (file) {
+    // ambil file gambar lama
+    const nameImage = movieData.poster_path.replace(
+      `${req.protocol}://${req.get("host")}/public/uploads/`,
+      "",
+    );
+    // tempat file gambar lama
+    const filePath = `./public/uploads/${nameImage}`;
+
+    // hapus file gambar lama
+    fs.unlink(filePath, (err) => {
+      if (err) {
+        res.status(400);
+        throw new Error("File gambar tidak ditemukan");
+      }
+    });
+
+    const fileName = file.filename;
+    const pathFile = `${req.protocol}://${req.get("host")}/public/uploads/${fileName}`;
+
+    movieData.poster_path = pathFile;
+  }
+
+  movieData.title = title || movieData.title;
+  movieData.slug = slug || movieData.slug;
+  movieData.synopsis = synopsis || movieData.synopsis;
+  movieData.categoryId = categoryId || movieData.categoryId;
+  movieData.genreId = genreId || movieData.genreId;
+  movieData.release_date = release_date || movieData.release_date;
+  movieData.duration = duration || movieData.duration;
+  movieData.rating_average = rating_average || movieData.rating_average;
+  movieData.trailer_url = trailer_url || movieData.trailer_url;
+
+  movieData.save();
+
   return res.status(200).json({
-    status: "Success",
-    data: newMovie,
+    message: "Data Film Berhasil Diupdate",
+    data: movieData,
   });
 });
 
-exports.DestroyMovies = async (req, res) => {
+exports.DestroyMovies = AsyncHandle(async (req, res) => {
+  // ambil id
   const id = req.params.id;
+  // ambil data film berdasarkan id
   const movie = await Movie.findByPk(id);
 
-  if (!movie) {
-    return res.status(404).json({
-      status: "Failed",
-      data: "Data Tidak Ditemukan",
-    });
-  }
+  if (movie) {
+    // ambil file gambar lama
+    const nameImage = movie.poster_path.replace(
+      `${req.protocol}://${req.get("host")}/public/uploads/`,
+      "",
+    );
+    // tempat file gambar lama
+    const filePath = `./public/uploads/${nameImage}`;
 
-  await Movie.destroy({
-    where: { id: id },
-  });
-  return res.status(200).json({
-    status: "Success",
-    message: `Data film ${title} berhasil Dihapus`,
-  });
-};
+    // hapus file gambar lama
+    fs.unlink(filePath, (err) => {
+      if (err) {
+        res.status(400);
+        throw new Error("File gambar tidak ditemukan");
+      }
+    });
+
+    movie.destroy();
+
+    return res.status(200).json({
+      message: "Data Film Berhasil Dihapus",
+    });
+  } else {
+    res.status(404);
+    throw new Error(
+      `Ooops!!! ID Film dengan nomor ${id} tidak ada didalam daftar film`,
+    );
+  }
+});
