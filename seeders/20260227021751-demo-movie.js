@@ -27,7 +27,6 @@ module.exports = {
         genreId: genreList[0].id,
         release_date: "2026-02-20",
         duration: 120,
-        rating_average: 4.8,
         poster_path:
           "https://nos.jkt-1.neo.id/media.cinema21.co.id/movie-images/26OWWU.jpg",
         trailer_url: "https://www.youtube.com/watch?v=9pP_Rl3go8k",
@@ -44,7 +43,6 @@ module.exports = {
         genreId: genreList[1].id,
         release_date: "2026-02-25",
         duration: 100,
-        rating_average: 4.6,
         poster_path:
           "https://nos.jkt-1.neo.id/media.cinema21.co.id/movie-images/26PP2X.jpg",
         trailer_url: "https://www.youtube.com/watch?v=CXYixLauBgg",
@@ -61,7 +59,6 @@ module.exports = {
         genreId: genreList[2].id,
         release_date: "2026-01-28",
         duration: 107,
-        rating_average: 4.7,
         poster_path:
           "https://nos.jkt-1.neo.id/media.cinema21.co.id/movie-images/26SHER.jpg",
         trailer_url: "https://www.youtube.com/watch?v=GNmnf6N8XCE",
@@ -78,7 +75,6 @@ module.exports = {
         categoryId: categoryList[3].id,
         genreId: genreList[3].id,
         duration: 100,
-        rating_average: 4.9,
         poster_path:
           "https://nos.jkt-1.neo.id/media.cinema21.co.id/movie-images/26WHIE.jpg",
         trailer_url: "https://www.youtube.com/watch?v=VGndEWmugZo",
@@ -95,7 +91,6 @@ module.exports = {
         genreId: genreList[4].id,
         release_date: "2026-01-07",
         duration: 100,
-        rating_average: 4.8,
         poster_path:
           "https://nos.jkt-1.neo.id/media.cinema21.co.id/movie-images/25GMIN.jpg",
         trailer_url: "https://www.youtube.com/watch?v=_FEOCxb6gC0",

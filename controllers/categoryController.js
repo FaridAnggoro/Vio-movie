@@ -1,5 +1,5 @@
 // panggil model
-const { Category } = require("../models");
+const { Category, Movie } = require("../models");
 // panggil handling
 const AsyncHandle = require("../middleware/AsyncHandle");
 
@@ -13,7 +13,14 @@ exports.AllCategories = AsyncHandle(async (req, res) => {
 
 exports.DetailCategories = AsyncHandle(async (req, res) => {
   const id = req.params.id;
-  const categories = await Category.findByPk(id);
+  const categories = await Category.findByPk(id, {
+    include: [
+      {
+        model: Movie,
+        attributes: { exclude: ["categoryId"] },
+      },
+    ],
+  });
 
   if (!categories) {
     res.status(404);

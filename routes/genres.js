@@ -11,12 +11,18 @@ const {
   DestroyGenres,
 } = require("../controllers/genreController");
 
+// package middleware
+const {
+  authMiddleware,
+  permissionUser,
+} = require("../middleware/UserMiddleware");
+
 // Routing
 router.get("/", AllGenre);
 router.get("/:id", DetailGenres);
-router.post("/", StoreGenre);
-router.put("/:id", UpdateGenres);
-router.delete("/:id", DestroyGenres);
+router.post("/", authMiddleware, permissionUser("Admin"), StoreGenre);
+router.put("/:id", authMiddleware, permissionUser("Admin"), UpdateGenres);
+router.delete("/:id", authMiddleware, permissionUser("Admin"), DestroyGenres);
 
 // start routing
 router.get("/", (req, res) => {

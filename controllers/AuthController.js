@@ -1,5 +1,5 @@
 // panggil model
-const { User } = require("../models");
+const { User, Profile, Movie, Category, Genre } = require("../models");
 // panggil jwt
 const jwt = require("jsonwebtoken");
 
@@ -100,14 +100,43 @@ exports.LogoutUser = async (req, res) => {
 };
 
 exports.GetUserLogin = async (req, res) => {
-  const currentUser = await User.findByPk(req.user.id);
+  const currentUser = await User.findOne({
+    where: {
+      id: req.user.id,
+    },
+    include: [
+      {
+        model: Profile,
+        attributes: {
+          exclude: ["createdAt", "updatedAt", "userId"],
+        },
+      },
+      {
+        model: Movie,
+        attributes: {
+          exclude: ["createdAt", "updatedAt", "categoryId", "genreId"],
+        },
+        as: "historyReview",
+        include: [
+          {
+            model: Category,
+            attributes: ["name"],
+          },
+          {
+            model: Genre,
+            attributes: ["name"],
+          },
+        ],
+      },
+    ],
+    attributes: {
+      exclude: ["createdAt", "updatedAt", "password"],
+    },
+  });
 
   if (currentUser) {
     return res.status(200).json({
-      id: currentUser.id,
-      username: currentUser.username,
-      email: currentUser.email,
-      role_id: currentUser.role_id,
+      data: currentUser,
     });
   }
   return res.status(404).json({

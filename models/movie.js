@@ -9,6 +9,15 @@ module.exports = (sequelize, DataTypes) => {
      */
     static associate(models) {
       // define association here
+      Movie.belongsTo(models.Category, {
+        foreignKey: "categoryId",
+      });
+      Movie.belongsTo(models.Genre, {
+        foreignKey: "genreId",
+      });
+      Movie.hasMany(models.Review, {
+        foreignKey: "movieId",
+      });
     }
   }
   Movie.init(
@@ -50,7 +59,7 @@ module.exports = (sequelize, DataTypes) => {
         },
       },
       categoryId: {
-        type: DataTypes.INTEGER,
+        type: DataTypes.UUID,
         allowNull: false,
         validate: {
           notNull: {
@@ -66,7 +75,7 @@ module.exports = (sequelize, DataTypes) => {
         },
       },
       genreId: {
-        type: DataTypes.INTEGER,
+        type: DataTypes.UUID,
         allowNull: false,
         validate: {
           notNull: {
@@ -99,9 +108,17 @@ module.exports = (sequelize, DataTypes) => {
           },
         },
       },
-      rating_average: {
-        type: DataTypes.DECIMAL,
+      countReview: {
+        type: DataTypes.INTEGER,
         defaultValue: 0,
+      },
+      rating_average: {
+        type: DataTypes.DECIMAL(3, 1),
+        defaultValue: 0,
+        validate: {
+          min: 0, // Rating minimal 0
+          max: 5, // Rating maksimal 5
+        },
       },
       poster_path: {
         type: DataTypes.STRING,

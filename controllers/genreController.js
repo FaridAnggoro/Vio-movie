@@ -1,5 +1,5 @@
 // import genre
-const { Genre } = require("../models");
+const { Genre, Movie } = require("../models");
 // panggil handling
 const AsyncHandle = require("../middleware/AsyncHandle");
 
@@ -14,7 +14,14 @@ exports.AllGenre = AsyncHandle(async (req, res) => {
 
 exports.DetailGenres = AsyncHandle(async (req, res) => {
   const id = req.params.id;
-  const genres = await Genre.findByPk(id);
+  const genres = await Genre.findByPk(id, {
+    include: [
+      {
+        model: Movie,
+        attributes: { exclude: ["genreId"] },
+      },
+    ],
+  });
 
   if (!genres) {
     res.status(404);

@@ -52,11 +52,7 @@ module.exports = {
       },
       rating_average: {
         type: Sequelize.DECIMAL(3, 1),
-        defaultValue: 0,
-        validate: {
-          min: 0, // Rating minimal 0
-          max: 5, // Rating maksimal 10
-        },
+        defaultValue: 0.0,
       },
       poster_path: {
         type: Sequelize.STRING,

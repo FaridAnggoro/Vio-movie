@@ -12,6 +12,14 @@ module.exports = (sequelize, DataTypes) => {
      */
     static associate(models) {
       // define association here
+      User.hasOne(models.Profile, {
+        foreignKey: "userId",
+      });
+      User.belongsToMany(models.Movie, {
+        through: "reviews", // nama tabel pivot
+        foreignKey: "userId",
+        as: "historyReview", // mengganti nama
+      });
     }
   }
   User.init(

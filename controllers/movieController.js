@@ -1,5 +1,5 @@
 // panggil model
-const { Movie } = require("../models");
+const { Movie, Category, Genre, Review, User, Profile } = require("../models");
 // panggil handling
 const AsyncHandle = require("../middleware/AsyncHandle");
 // panggil file system
@@ -7,10 +7,66 @@ const fs = require("fs");
 // panggil op
 const { Op } = require("sequelize");
 
+// Digunakan jika hanya memiliki include hanya 1 saja
+// exports.AllMovies = AsyncHandle(async (req, res) => {
+//   // search
+//   const { search, limit, page } = req.query;
+//   let movieData = "";
+
+//   if (search || limit || page) {
+//     const pageData = page * 1 || 1;
+//     const limitData = limit * 1 || 10;
+//     const offsetData = (pageData - 1) * limitData;
+//     const searchData = search || "";
+
+//     const movies = await Movie.findAndCountAll({
+//       limit: limitData,
+//       offset: offsetData,
+//       where: {
+//         title: {
+//           [Op.like]: `%${searchData}%`,
+//         },
+//       },
+//       include: [
+//         {
+//           model: Category,
+//           attributes: { exclude: ["createdAt", "updatedAt"] },
+//         },
+//         {
+//           model: Genre,
+//           attributes: { exclude: ["createdAt", "updatedAt"] },
+//         },
+//       ],
+//     });
+//     movieData = movies;
+//   } else {
+//     const movies = await Movie.findAndCountAll();
+//     movieData = movies;
+//   }
+//   return res.status(200).json({
+//     data: movieData,
+//   });
+// });
+
+// Digunakan jika memiliki include lebih dari 1
 exports.AllMovies = AsyncHandle(async (req, res) => {
-  // search
   const { search, limit, page } = req.query;
-  let movieData = "";
+
+  // Definisikan include satu kali agar bisa dipakai di mana saja
+  const includeData = [
+    {
+      model: Category,
+      attributes: { exclude: ["createdAt", "updatedAt", "slug"] },
+    },
+    {
+      model: Genre,
+      attributes: { exclude: ["createdAt", "updatedAt", "slug"] },
+    },
+  ];
+
+  let queryOptions = {
+    include: includeData, // Pastikan include selalu ada
+  };
 
   if (search || limit || page) {
     const pageData = page * 1 || 1;
@@ -18,20 +74,15 @@ exports.AllMovies = AsyncHandle(async (req, res) => {
     const offsetData = (pageData - 1) * limitData;
     const searchData = search || "";
 
-    const movies = await Movie.findAndCountAll({
-      limit: limitData,
-      offset: offsetData,
-      where: {
-        title: {
-          [Op.like]: `%${searchData}%`,
-        },
-      },
-    });
-    movieData = movies;
-  } else {
-    const movies = await Movie.findAndCountAll();
-    movieData = movies;
+    queryOptions.limit = limitData;
+    queryOptions.offset = offsetData;
+    queryOptions.where = {
+      title: { [Op.like]: `%${searchData}%` },
+    };
   }
+
+  const movieData = await Movie.findAndCountAll(queryOptions);
+
   return res.status(200).json({
     data: movieData,
   });
@@ -39,7 +90,34 @@ exports.AllMovies = AsyncHandle(async (req, res) => {
 
 exports.DetailMovies = AsyncHandle(async (req, res) => {
   const id = req.params.id;
-  const movies = await Movie.findByPk(id);
+  const movies = await Movie.findByPk(id, {
+    include: [
+      {
+        model: Category,
+        attributes: { exclude: ["createdAt", "updatedAt"] },
+      },
+      {
+        model: Genre,
+        attributes: { exclude: ["createdAt", "updatedAt"] },
+      },
+      {
+        model: Review,
+        attributes: { exclude: ["userId", "movieId"] },
+        include: [
+          {
+            model: User,
+            attributes: ["username"],
+            include: [
+              {
+                model: Profile,
+                attributes: ["fullname", "age", "avatar"],
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  });
 
   if (!movies) {
     res.status(404);
@@ -61,6 +139,7 @@ exports.StoreMovies = AsyncHandle(async (req, res) => {
     genreId,
     release_date,
     duration,
+    countReview,
     rating_average,
     trailer_url,
   } = req.body;
@@ -83,6 +162,7 @@ exports.StoreMovies = AsyncHandle(async (req, res) => {
     genreId,
     release_date,
     duration,
+    countReview,
     rating_average,
     poster_path: pathFile,
     trailer_url,
@@ -104,6 +184,7 @@ exports.UpdateMovies = AsyncHandle(async (req, res) => {
     genreId,
     release_date,
     duration,
+    countReview,
     rating_average,
     trailer_url,
   } = req.body;
@@ -156,6 +237,7 @@ exports.UpdateMovies = AsyncHandle(async (req, res) => {
   movieData.genreId = genreId || movieData.genreId;
   movieData.release_date = release_date || movieData.release_date;
   movieData.duration = duration || movieData.duration;
+  movieData.countReview = countReview || movieData.countReview;
   movieData.rating_average = rating_average || movieData.rating_average;
   movieData.trailer_url = trailer_url || movieData.trailer_url;
 

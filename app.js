@@ -21,6 +21,8 @@ const path = require("path");
 const GenreRouter = require("./routes/genres");
 const MoviesRouter = require("./routes/movies");
 const CategoriesRouter = require("./routes/categories");
+const ProfileRouter = require("./routes/profiles");
+const ReviewRouter = require("./routes/reviews");
 const AuthRouter = require("./routes/AuthRouter");
 
 // Handling
@@ -51,6 +53,8 @@ app.use((req, res, next) => {
 app.use("/api/v1/genres", GenreRouter);
 app.use("/api/v1/movies", MoviesRouter);
 app.use("/api/v1/categories", CategoriesRouter);
+app.use("/api/v1/profiles", ProfileRouter);
+app.use("/api/v1/reviews", ReviewRouter);
 app.use("/api/v1/auth", AuthRouter);
 
 // Handling Middleware
